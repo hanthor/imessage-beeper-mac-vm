@@ -51,7 +51,7 @@ it, not by hand.
 ## Automation lessons encoded in the driver
 
 - Never `launchctl asuser` from SSH — it fails silently (rc=1). Use
-  `sudo -u <user> open -a` / `osacript` directly.
+  `sudo -u <user> open -a` / `osascript` directly.
 - Verify focus before typing (Tab-to-field + caret/ring/OCR readback);
   never type blind. Search fields keep history — click the field end,
   BKSP-clear, or ESC-reset before typing.
