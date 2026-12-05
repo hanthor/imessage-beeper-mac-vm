@@ -28,6 +28,7 @@ ssh_guest '/bin/launchctl kickstart -k gui/501/io.github.tuna-os.corral.imessage
 echo "kickstarted; polling log for 3 minutes..."
 for i in $(seq 1 18); do
   sleep 10
+  # shellcheck disable=SC2016  # $HOME must expand on the guest, not here
   OUT="$(ssh_guest '/usr/bin/sudo -u beeper /usr/bin/tail -n 8 "$HOME/Library/Application Support/corral-macos/logs/stdout.log" 2>&1' | tr -d '\000' | grep -a -E 'Connected|FTL|not logged into iMessage|operation not permitted' | tail -n 3)"
   echo "--- poll $i:"
   echo "$OUT" | head -n 3
