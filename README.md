@@ -82,3 +82,17 @@ KVM=messages KCTX=<your-context> KNS=<your-namespace> \
 5. `verify-bridge.sh` — confirm `Connected`, then test both directions.
 
 See [docs/RESULTS.md](docs/RESULTS.md) for the proven run.
+
+## Development
+
+CI (`.github/workflows/ci.yml`) runs two checks; run the same ones before
+sending a change:
+
+```bash
+shellcheck scripts/beeper/*.sh
+python3 -m unittest discover -s tests -v
+```
+
+`shellcheck` comes from your distribution's package manager. The unit tests
+need only the Python standard library: they stub `virtctl`, `corral`,
+`tesseract` and `time.sleep`, so no VM, cluster or OCR install is required.
