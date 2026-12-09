@@ -82,3 +82,15 @@ KVM=messages KCTX=<your-context> KNS=<your-namespace> \
 5. `verify-bridge.sh` — confirm `Connected`, then test both directions.
 
 See [docs/RESULTS.md](docs/RESULTS.md) for the proven run.
+
+## Development
+
+CI runs two checks. Both run locally without a VM, corral or tesseract:
+
+```bash
+shellcheck scripts/beeper/*.sh
+python3 -m unittest discover -s tests -v
+```
+
+The unit tests need only the Python standard library. `shellcheck` is
+installed separately (it is not bundled with the repo).
