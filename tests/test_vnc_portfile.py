@@ -46,11 +46,16 @@ class BeeperScriptsTmpPathTest(unittest.TestCase):
     def test_beeper_scripts_do_not_use_fixed_tmp_paths(self):
         # The shell scripts cannot run without a Mac VM, so guard the pattern
         # the finding is about: any literal /tmp/ path in a beeper script.
-        folder = os.path.join(ROOT, "scripts", "beeper")
-        for name in sorted(os.listdir(folder)):
-            if not name.endswith(".sh"):
-                continue
-            with open(os.path.join(folder, name)) as f:
-                for lineno, line in enumerate(f, 1):
-                    self.assertNotIn("/tmp/", line,
-                                     f"{name}:{lineno} uses a fixed /tmp path")
+        # The console driver is Python, so it is checked here too: its
+        # screenshot defaults once used fixed /tmp names the beeper scripts
+        # no longer do.
+        for folder, suffix in (
+                (os.path.join(ROOT, "scripts", "beeper"), ".sh"),
+                (os.path.join(ROOT, "scripts", "console"), ".py")):
+            for name in sorted(os.listdir(folder)):
+                if not name.endswith(suffix):
+                    continue
+                with open(os.path.join(folder, name)) as f:
+                    for lineno, line in enumerate(f, 1):
+                        self.assertNotIn("/tmp/", line,
+                                         f"{name}:{lineno} uses a fixed /tmp path")
