@@ -33,8 +33,10 @@ Usage:
 
 Environment: KCTX=karnataka-k3s KNS=corral-vms KVM=<vm>.
 """
+import atexit
 import json
 import os
+import shutil
 import socket
 import struct
 import subprocess
@@ -213,6 +215,22 @@ def pointer(mask, x, y, hold=0.0):
 CTX_ALIAS = "macos-karnataka"
 
 
+_SCRATCH = None
+
+
+def _scratch(name):
+    """Path for a default screenshot, inside this run's private directory.
+
+    A fixed name in /tmp can be pre-created as a symlink by another local
+    user, so every default screenshot goes into a mkdtemp directory instead.
+    """
+    global _SCRATCH
+    if _SCRATCH is None:
+        _SCRATCH = tempfile.mkdtemp(prefix="console-driver-")
+        atexit.register(shutil.rmtree, _SCRATCH, ignore_errors=True)
+    return os.path.join(_SCRATCH, name)
+
+
 def shot(path, tries=6):
     """Screenshot the guest console with backoff; returns path."""
     out = None
@@ -305,9 +323,10 @@ def click_text(path, needle, hold=1.0, timeout=60):
     return before != after, after
 
 
-def ring_pixels(path="/tmp/ring-check.png"):
+def ring_pixels(path=None):
     """Count focus-ring blue pixels (differential blue detector)."""
     from PIL import Image
+    path = path or _scratch("ring-check.png")
     shot(path)
     img = Image.open(path).convert("RGB")
     px = img.load()
@@ -369,7 +388,7 @@ def main(argv):
     if cmd == "shot":
         print(shot(args[0]))
     elif cmd == "ocr":
-        p = args[0] if args else "/tmp/ocr-check.png"
+        p = args[0] if args else _scratch("ocr-check.png")
         if args:
             print(ocr_text(p))
         else:
@@ -378,20 +397,20 @@ def main(argv):
         print(json.dumps(ocr_words(shot(args[0])),
                          indent=0)[:4000])
     elif cmd == "wait":
-        ok, text = poll("/tmp/wait.png", args[0],
+        ok, text = poll(_scratch("wait.png"), args[0],
                         timeout=int(args[1]) if len(args) > 1 else 180)
         print("FOUND" if ok else "TIMEOUT")
         print(text[:2000])
         sys.exit(0 if ok else 1)
     elif cmd == "wait-vanish":
-        ok, text = poll("/tmp/wait.png", args[0],
+        ok, text = poll(_scratch("wait.png"), args[0],
                         timeout=int(args[1]) if len(args) > 1 else 180,
                         vanish=True)
         print("VANISHED" if ok else "STILL THERE")
         sys.exit(0 if ok else 1)
     elif cmd == "click":
         changed, after = click_text(
-            "/tmp/click.png", args[0],
+            _scratch("click.png"), args[0],
             hold=float(args[1]) if len(args) > 1 else 1.0)
         print("CHANGED" if changed else "NO CHANGE")
         print(after[:2000])
@@ -407,9 +426,9 @@ def main(argv):
         send_keys(args[0].split(","))
         print("sent")
     elif cmd == "ring":
-        print(ring_pixels(args[0] if args else "/tmp/ring-check.png"))
+        print(ring_pixels(args[0] if args else None))
     elif cmd == "activate":
-        ok, after = activate("/tmp/activate.png", args[0],
+        ok, after = activate(_scratch("activate.png"), args[0],
                              timeout=int(args[1]) if len(args) > 1 else 180)
         print("ACTIVATED" if ok else "NOT ACTIVATED")
         print(after[:2000])

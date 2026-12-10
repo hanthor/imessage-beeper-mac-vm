@@ -462,5 +462,26 @@ class FocusRingTest(unittest.TestCase):
             self.assertGreater(driver._crop_blue(str(path), (2, 2)), 0)
 
 
+
+class DefaultScreenshotPathTest(unittest.TestCase):
+    def test_default_screenshot_is_in_a_private_directory(self):
+        # A fixed /tmp name can be pre-linked by another local user, so the
+        # default ocr screenshot must land in a 0700 per-run directory.
+        seen = []
+
+        def fake_shot(path, *args, **kwargs):
+            seen.append(path)
+            return path
+
+        with mock.patch.object(driver, "shot", side_effect=fake_shot), \
+             mock.patch.object(driver, "ocr_text", return_value="text"), \
+             contextlib.redirect_stdout(io.StringIO()):
+            driver.main(["ocr"])
+        self.assertEqual(len(seen), 1)
+        folder = Path(seen[0]).parent
+        self.assertNotEqual(folder, Path("/tmp"))
+        self.assertEqual(folder.stat().st_mode & 0o777, 0o700)
+
+
 if __name__ == "__main__":
     unittest.main()
